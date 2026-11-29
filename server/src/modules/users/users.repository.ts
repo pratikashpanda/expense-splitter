@@ -61,4 +61,15 @@ export const userRepository = {
     const row = result.rows?.[0];
     return row ? toUser(row) : null;
   },
+
+  async findByEmailPublic(email: string): Promise<User | null> {
+    const r = await withConnection((conn) => {
+      return conn.execute<UserRow>(
+        `select id, name, email from app_user where email = :email`,
+        { email },
+      );
+    });
+    const row = r.rows?.[0];
+    return row ? toUser(row) : null;
+  },
 };

@@ -33,3 +33,19 @@ export async function withConnection<T>(
 
 export const isUniqueViolation = (err: unknown): boolean =>
   (err as { errorNum?: number })?.errorNum === 1;
+
+// Runs multiple sql statements on one connection and commits only if all succeed or else rollbacks
+export async function withTransaction<T>(
+  fn: (conn: oracledb.Connection) => Promise<T>,
+): Promise<T> {
+  return withConnection(async (conn) => {
+    try {
+      const result = await fn(conn);
+      await conn.commit();
+      return result;
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    }
+  });
+}

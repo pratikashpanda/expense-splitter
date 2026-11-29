@@ -8,4 +8,12 @@ export const usersService = {
     if (!user) throw new NotFoundError("User Not Found");
     return user;
   },
+
+  async findByEmailPublic(email: string): Promise<User | null> {
+    return userRepository.findByEmailPublic(email);
+  },
+
+  async findByEmail(email: string): Promise<User | null> {
+    return userRepository.findByEmail(email);
+  },
 };

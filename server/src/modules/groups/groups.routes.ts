@@ -1,0 +1,30 @@
+import { Router } from "express";
+import { requireAuth } from "../../middleware/requireAuth.js";
+import { groupsController } from "./groups.controller.js";
+import {
+  addMemberSchema,
+  createGroupSchema,
+  groupIdParamsSchema,
+} from "./groups.schemas.js";
+import { validate } from "../../middleware/validate.js";
+
+export const groupsRouter = Router();
+
+groupsRouter.use(requireAuth);
+
+groupsRouter.post(
+  "/",
+  validate({ body: createGroupSchema }),
+  groupsController.create,
+);
+groupsRouter.get("/", groupsController.list);
+groupsRouter.get(
+  "/:id",
+  validate({ params: groupIdParamsSchema }),
+  groupsController.get,
+);
+groupsRouter.post(
+  "/:id/members",
+  validate({ params: groupIdParamsSchema, body: addMemberSchema }),
+  groupsController.addMember,
+);
