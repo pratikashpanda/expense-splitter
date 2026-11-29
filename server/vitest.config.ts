@@ -1,0 +1,12 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    env: {
+      DB_USER: "test_user",
+      APP_USER_PASSWORD: "test_password",
+      JWT_SECRET: "test-secret-test-secret-test-secret-123",
+    },
+  },
+});
