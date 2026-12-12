@@ -7,6 +7,7 @@ import {
   groupIdParamsSchema,
 } from "./groups.schemas.js";
 import { validate } from "../../middleware/validate.js";
+import { expensesRouter } from "../expenses/expenses.routes.js";
 
 export const groupsRouter = Router();
 
@@ -28,3 +29,4 @@ groupsRouter.post(
   validate({ params: groupIdParamsSchema, body: addMemberSchema }),
   groupsController.addMember,
 );
+groupsRouter.use("/:id/expenses", expensesRouter);

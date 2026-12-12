@@ -33,3 +33,9 @@ export class ConflictError extends AppError {
     super(409, code, message);
   }
 }
+
+export class UnprocessableError extends AppError {
+  constructor(code: string, message: string) {
+    super(422, code, message);
+  }
+}

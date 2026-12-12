@@ -1,0 +1,113 @@
+import oracledb from "oracledb";
+import { withConnection } from "../../db.js";
+import type {
+  Expense,
+  NewExpense,
+  ShareAmount,
+  SplitType,
+} from "./expense.types.js";
+
+interface ExpenseRow {
+  ID: number;
+  GROUP_ID: number;
+  PAID_BY: number;
+  DESCRIPTION: string;
+  AMOUNT: number;
+  SPLIT_TYPE: SplitType;
+  CREATED_AT: Date;
+}
+
+interface ShareRow {
+  USER_ID: number;
+  SHARE_AMOUNT: number;
+}
+
+const toExpense = (row: ExpenseRow): Expense => ({
+  id: row.ID,
+  groupId: row.GROUP_ID,
+  paidBy: row.PAID_BY,
+  description: row.DESCRIPTION,
+  amount: row.AMOUNT,
+  splitType: row.SPLIT_TYPE,
+  createdAt: row.CREATED_AT,
+});
+
+const EXPENSE_COLUMN = `id, group_id, paid_by, description, amount, split_type, created_at`;
+
+export const expenseRepository = {
+  async create(data: NewExpense): Promise<{ id: number; created: boolean }> {
+    const r = await withConnection((conn) =>
+      conn.execute(
+        `begin
+           expense_pkg.add_expense(
+             p_group_id    => :groupId,
+             p_paid_by     => :paidBy,
+             p_description => :description,
+             p_amount      => :amount,
+             p_split_type  => :splitType,
+             p_idem_key    => :idempotencyKey,
+             p_shares_json => :sharesJson,
+             p_expense_id  => :expenseId,
+             p_created     => :created);
+         end;`,
+        {
+          groupId: data.groupId,
+          paidBy: data.paidBy,
+          description: data.description,
+          amount: data.amount,
+          splitType: data.splitType,
+          idempotencyKey: data.idempotencyKey,
+          sharesJson: JSON.stringify(data.shares),
+          expenseId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+          created: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        },
+        { autoCommit: true },
+      ),
+    );
+    const out = r.outBinds as { expenseId: number; created: number };
+    return { id: out.expenseId, created: out.created === 1 };
+  },
+
+  async listByGroup(groupId: number): Promise<Expense[]> {
+    const r = await withConnection((conn) =>
+      conn.execute<ExpenseRow>(
+        `select ${EXPENSE_COLUMN}
+            from expense
+            where group_id = :groupId
+            order by created_at desc, id desc
+            fetch first 100 rows only`,
+        { groupId },
+      ),
+    );
+    return (r.rows ?? []).map(toExpense);
+  },
+
+  async findById(groupId: number, expenseId: number): Promise<Expense | null> {
+    const r = await withConnection((conn) =>
+      conn.execute<ExpenseRow>(
+        `select ${EXPENSE_COLUMN}
+        from expense
+        where id = :expenseId and group_id = :groupId`,
+        { expenseId, groupId },
+      ),
+    );
+    const row = r.rows?.[0];
+    return row ? toExpense(row) : null;
+  },
+
+  async findShares(expenseId: number): Promise<ShareAmount[]> {
+    const r = await withConnection((conn) =>
+      conn.execute<ShareRow>(
+        `select user_id, share_amount
+           from expense_share
+          where expense_id = :expenseId
+          order by user_id`,
+        { expenseId },
+      ),
+    );
+    return (r.rows ?? []).map((s) => ({
+      userId: s.USER_ID,
+      amount: s.SHARE_AMOUNT,
+    }));
+  },
+};

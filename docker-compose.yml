@@ -10,6 +10,7 @@ services:
     volumes:
       - oradata:/opt/oracle/oradata
       - ./db/migrations:/migrations
+      - ./db/packages:/packages
     healthcheck:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s
