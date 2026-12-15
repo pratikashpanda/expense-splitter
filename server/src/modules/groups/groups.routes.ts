@@ -8,6 +8,7 @@ import {
 } from "./groups.schemas.js";
 import { validate } from "../../middleware/validate.js";
 import { expensesRouter } from "../expenses/expenses.routes.js";
+import { balancesRouter } from "../balances/balances.routes.js";
 
 export const groupsRouter = Router();
 
@@ -30,3 +31,4 @@ groupsRouter.post(
   groupsController.addMember,
 );
 groupsRouter.use("/:id/expenses", expensesRouter);
+groupsRouter.use("/:id/balances", balancesRouter);
