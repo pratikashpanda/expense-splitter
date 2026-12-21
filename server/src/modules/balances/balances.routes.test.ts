@@ -60,3 +60,25 @@ describe("GET /groups/:id/balances", () => {
     expect(balances.findTotals).not.toHaveBeenCalled();
   });
 });
+
+describe("GET /groups/:id/balances/suggestions", () => {
+  it("turns balances into payments", async () => {
+    groups.isMember.mockResolvedValue(true);
+    // Asha +400, Ravi -200, Meera -200
+    balances.findTotals.mockResolvedValue([
+      { userId: 1, name: "Asha", paid: 1000, share: 600, sent: 0, received: 0 },
+      { userId: 2, name: "Ravi", paid: 0, share: 200, sent: 0, received: 0 },
+      { userId: 3, name: "Meera", paid: 0, share: 200, sent: 0, received: 0 },
+    ]);
+
+    const res = await request(app)
+      .get("/groups/1/balances/suggestions")
+      .set("Authorization", `Bearer ${signAccessToken(1)}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      { fromUser: 2, toUser: 1, amount: 200 },
+      { fromUser: 3, toUser: 1, amount: 200 },
+    ]);
+  });
+});

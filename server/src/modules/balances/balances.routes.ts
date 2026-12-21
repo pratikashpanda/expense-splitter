@@ -10,3 +10,9 @@ balancesRouter.get(
   validate({ params: groupIdParamsSchema }),
   balancesController.list,
 );
+
+balancesRouter.get(
+  "/suggestions",
+  validate({ params: groupIdParamsSchema }),
+  balancesController.suggestions,
+);

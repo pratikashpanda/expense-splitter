@@ -12,3 +12,9 @@ export interface MemberBalance {
   name: string;
   balance: number;
 }
+
+export interface Transfer {
+  fromUser: number;
+  toUser: number;
+  amount: number;
+}
