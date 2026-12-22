@@ -36,11 +36,10 @@ export const settlementsService = {
     await groupsService.assertMember(groupId, requesterId);
 
     try {
-      const { id, created } = await settlementsRepository.create({
-        groupId,
-        ...input,
-        idempotencyKey,
-      });
+      const { id, created } = await settlementsRepository.create(
+        { groupId, ...input, idempotencyKey },
+        requesterId,
+      );
       const settlement = await settlementsRepository.findById(groupId, id);
       if (!settlement) {
         throw new Error("Settlement missing right after creation");

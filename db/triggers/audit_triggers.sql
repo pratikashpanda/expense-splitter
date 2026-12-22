@@ -1,3 +1,5 @@
+-- actor_id: the server puts the logged-in user's id in CLIENT_IDENTIFIER
+-- (see withConnection in server/src/db.ts). Anything that isn't a number is null.
 create or replace trigger trg_expense_audit
 after insert or update or delete on expense
 for each row
@@ -10,12 +12,14 @@ begin
         else 'DELETE'
     end;
 
-    insert into audit_log (table_name, record_id, group_id, action, old_data, new_data)
+    insert into audit_log (table_name, record_id, group_id, action, actor_id, old_data, new_data)
     values (
         'EXPENSE',
         nvl(:new.id, :old.id),
         nvl(:new.group_id, :old.group_id),
         v_action,
+        to_number(sys_context('USERENV', 'CLIENT_IDENTIFIER')
+                  default null on conversion error),
         case when v_action <> 'INSERT' then
             json_object(
                 'paidBy'      value :old.paid_by,
@@ -48,12 +52,14 @@ begin
         else 'DELETE'
     end;
 
-    insert into audit_log (table_name, record_id, group_id, action, old_data, new_data)
+    insert into audit_log (table_name, record_id, group_id, action, actor_id, old_data, new_data)
     values (
         'SETTLEMENT',
         nvl(:new.id, :old.id),
         nvl(:new.group_id, :old.group_id),
         v_action,
+        to_number(sys_context('USERENV', 'CLIENT_IDENTIFIER')
+                  default null on conversion error),
         case when v_action <> 'INSERT' then
             json_object(
                 'fromUser' value :old.from_user,

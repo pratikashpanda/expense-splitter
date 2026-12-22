@@ -19,12 +19,17 @@ export async function closePool() {
   await pool?.close(10);
 }
 
+// Pass actorId on audited writes: the audit triggers record it as the person
+// who made the change. It is reset on every call, because pooled connections are
+// reused and must not carry over the previous user.
 export async function withConnection<T>(
   fn: (conn: oracledb.Connection) => Promise<T>,
+  actorId?: number,
 ): Promise<T> {
   if (!pool) throw new Error("DB pool not initialized");
   const conn = await pool.getConnection();
   try {
+    conn.clientId = actorId === undefined ? "" : String(actorId);
     return await fn(conn);
   } finally {
     conn.close();

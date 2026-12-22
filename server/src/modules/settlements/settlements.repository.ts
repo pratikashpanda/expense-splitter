@@ -23,7 +23,10 @@ const toSettlement = (row: SettlementRow): Settlement => ({
 const SETTLEMENT_COLUMNS = `id, group_id, from_user, to_user, amount, created_at`;
 
 export const settlementsRepository = {
-  async create(data: NewSettlement): Promise<{ id: number; created: boolean }> {
+  async create(
+    data: NewSettlement,
+    actorId: number,
+  ): Promise<{ id: number; created: boolean }> {
     const r = await withConnection((conn) =>
       conn.execute(
         `begin
@@ -47,6 +50,7 @@ export const settlementsRepository = {
         },
         { autoCommit: true },
       ),
+      actorId,
     );
     const out = r.outBinds as { settlementId: number; created: number };
     return { id: out.settlementId, created: out.created === 1 };

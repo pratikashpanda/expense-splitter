@@ -63,10 +63,10 @@ export const expenseService = {
     const data = toExpenseData(groupId, input);
 
     try {
-      const { id, created } = await expenseRepository.create({
-        ...data,
-        idempotencyKey,
-      });
+      const { id, created } = await expenseRepository.create(
+        { ...data, idempotencyKey },
+        requestedId,
+      );
       return { expense: await load(groupId, id), created };
     } catch (err) {
       throw translateDbError(err);
@@ -84,7 +84,7 @@ export const expenseService = {
     const data = toExpenseData(groupId, input);
 
     try {
-      await expenseRepository.update(expenseId, data);
+      await expenseRepository.update(expenseId, data, requesterId);
     } catch (err) {
       throw translateDbError(err);
     }
@@ -97,7 +97,11 @@ export const expenseService = {
     expenseId: number,
   ): Promise<void> {
     await groupsService.assertMember(groupId, requesterId);
-    const removed = await expenseRepository.remove(groupId, expenseId);
+    const removed = await expenseRepository.remove(
+      groupId,
+      expenseId,
+      requesterId,
+    );
     if (!removed) throw new NotFoundError("Expense not found");
   },
 

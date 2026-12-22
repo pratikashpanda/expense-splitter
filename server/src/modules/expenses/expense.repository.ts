@@ -36,7 +36,10 @@ const toExpense = (row: ExpenseRow): Expense => ({
 const EXPENSE_COLUMN = `id, group_id, paid_by, description, amount, split_type, created_at`;
 
 export const expenseRepository = {
-  async create(data: NewExpense): Promise<{ id: number; created: boolean }> {
+  async create(
+    data: NewExpense,
+    actorId: number,
+  ): Promise<{ id: number; created: boolean }> {
     const r = await withConnection((conn) =>
       conn.execute(
         `begin
@@ -64,12 +67,17 @@ export const expenseRepository = {
         },
         { autoCommit: true },
       ),
+      actorId,
     );
     const out = r.outBinds as { expenseId: number; created: number };
     return { id: out.expenseId, created: out.created === 1 };
   },
 
-  async update(expenseId: number, data: ExpenseData): Promise<void> {
+  async update(
+    expenseId: number,
+    data: ExpenseData,
+    actorId: number,
+  ): Promise<void> {
     await withConnection((conn) =>
       conn.execute(
         `begin
@@ -93,17 +101,23 @@ export const expenseRepository = {
         },
         { autoCommit: true },
       ),
+      actorId,
     );
   },
 
   // Shares go too, through on delete cascade. Returns false if nothing matched.
-  async remove(groupId: number, expenseId: number): Promise<boolean> {
+  async remove(
+    groupId: number,
+    expenseId: number,
+    actorId: number,
+  ): Promise<boolean> {
     const r = await withConnection((conn) =>
       conn.execute(
         `delete from expense where id = :expenseId and group_id = :groupId`,
         { expenseId, groupId },
         { autoCommit: true },
       ),
+      actorId,
     );
     return r.rowsAffected === 1;
   },

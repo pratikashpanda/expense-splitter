@@ -9,6 +9,7 @@ import {
 import { validate } from "../../middleware/validate.js";
 import { expensesRouter } from "../expenses/expenses.routes.js";
 import { balancesRouter } from "../balances/balances.routes.js";
+import { activityRouter } from "../activity/activity.routes.js";
 import { settlementsRouter } from "../settlements/settlements.routes.js";
 
 export const groupsRouter = Router();
@@ -34,3 +35,4 @@ groupsRouter.post(
 groupsRouter.use("/:id/expenses", expensesRouter);
 groupsRouter.use("/:id/balances", balancesRouter);
 groupsRouter.use("/:id/settlements", settlementsRouter);
+groupsRouter.use("/:id/activity", activityRouter);

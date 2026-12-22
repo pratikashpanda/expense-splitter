@@ -65,6 +65,7 @@ describe("PUT /groups/:id/expenses/:expenseId", () => {
     expect(expenses.update).toHaveBeenCalledWith(
       9,
       expect.objectContaining({ groupId: 5, amount: 1000, shares }),
+      1, // the logged-in user, for the audit log
     );
   });
 
