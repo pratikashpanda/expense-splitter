@@ -19,12 +19,15 @@ export interface ExpenseDetails extends Expense {
   shares: ShareAmount[];
 }
 
-export interface NewExpense {
+export interface ExpenseData {
   groupId: number;
   paidBy: number;
   description: string;
   amount: number;
   splitType: SplitType;
-  idempotencyKey: string;
   shares: ShareAmount[];
+}
+
+export interface NewExpense extends ExpenseData {
+  idempotencyKey: string;
 }

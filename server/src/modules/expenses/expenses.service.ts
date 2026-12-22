@@ -1,7 +1,7 @@
 import { NotFoundError, UnprocessableError } from "../../errors.js";
 import { groupsService } from "../groups/groups.service.js";
 import { expenseRepository } from "./expense.repository.js";
-import type { Expense, ExpenseDetails } from "./expense.types.js";
+import type { Expense, ExpenseData, ExpenseDetails } from "./expense.types.js";
 import type { CreateExpenseInput } from "./expenses.schemas.js";
 import { computeShares } from "./splits.js";
 
@@ -22,10 +22,24 @@ function translateDbError(err: unknown): unknown {
         "SPLIT_MISMATCH",
         "Shares do not add up to the expense amount",
       );
+    case 20004:
+      return new NotFoundError("Expense not found");
     default:
       return err;
   }
 }
+
+const toExpenseData = (
+  groupId: number,
+  input: CreateExpenseInput,
+): ExpenseData => ({
+  groupId,
+  paidBy: input.paidBy,
+  description: input.description,
+  amount: input.amount,
+  splitType: input.splitType,
+  shares: computeShares(input),
+});
 
 async function load(
   groupId: number,
@@ -46,22 +60,45 @@ export const expenseService = {
   ): Promise<{ expense: ExpenseDetails; created: boolean }> {
     await groupsService.assertMember(groupId, requestedId);
 
-    const shares = computeShares(input);
+    const data = toExpenseData(groupId, input);
 
     try {
       const { id, created } = await expenseRepository.create({
-        groupId,
-        paidBy: input.paidBy,
-        description: input.description,
-        amount: input.amount,
-        splitType: input.splitType,
-        shares,
+        ...data,
         idempotencyKey,
       });
       return { expense: await load(groupId, id), created };
     } catch (err) {
       throw translateDbError(err);
     }
+  },
+
+  async update(
+    groupId: number,
+    requesterId: number,
+    expenseId: number,
+    input: CreateExpenseInput,
+  ): Promise<ExpenseDetails> {
+    await groupsService.assertMember(groupId, requesterId);
+
+    const data = toExpenseData(groupId, input);
+
+    try {
+      await expenseRepository.update(expenseId, data);
+    } catch (err) {
+      throw translateDbError(err);
+    }
+    return load(groupId, expenseId);
+  },
+
+  async remove(
+    groupId: number,
+    requesterId: number,
+    expenseId: number,
+  ): Promise<void> {
+    await groupsService.assertMember(groupId, requesterId);
+    const removed = await expenseRepository.remove(groupId, expenseId);
+    if (!removed) throw new NotFoundError("Expense not found");
   },
 
   async list(groupId: number, requesterId: number): Promise<Expense[]> {

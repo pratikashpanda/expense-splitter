@@ -12,6 +12,26 @@ export const expensesController = {
     res.status(created ? 201 : 200).json(expense);
   },
 
+  update: async (req: Request, res: Response) => {
+    res.json(
+      await expenseService.update(
+        Number(req.params.id),
+        req.user!.id,
+        Number(req.params.expenseId),
+        req.body,
+      ),
+    );
+  },
+
+  remove: async (req: Request, res: Response) => {
+    await expenseService.remove(
+      Number(req.params.id),
+      req.user!.id,
+      Number(req.params.expenseId),
+    );
+    res.status(204).end();
+  },
+
   list: async (req: Request, res: Response) => {
     res.json(await expenseService.list(Number(req.params.id), req.user!.id));
   },

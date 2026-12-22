@@ -2,6 +2,7 @@ import oracledb from "oracledb";
 import { withConnection } from "../../db.js";
 import type {
   Expense,
+  ExpenseData,
   NewExpense,
   ShareAmount,
   SplitType,
@@ -66,6 +67,45 @@ export const expenseRepository = {
     );
     const out = r.outBinds as { expenseId: number; created: number };
     return { id: out.expenseId, created: out.created === 1 };
+  },
+
+  async update(expenseId: number, data: ExpenseData): Promise<void> {
+    await withConnection((conn) =>
+      conn.execute(
+        `begin
+           expense_pkg.update_expense(
+             p_group_id    => :groupId,
+             p_expense_id  => :expenseId,
+             p_paid_by     => :paidBy,
+             p_description => :description,
+             p_amount      => :amount,
+             p_split_type  => :splitType,
+             p_shares_json => :sharesJson);
+         end;`,
+        {
+          groupId: data.groupId,
+          expenseId,
+          paidBy: data.paidBy,
+          description: data.description,
+          amount: data.amount,
+          splitType: data.splitType,
+          sharesJson: JSON.stringify(data.shares),
+        },
+        { autoCommit: true },
+      ),
+    );
+  },
+
+  // Shares go too, through on delete cascade. Returns false if nothing matched.
+  async remove(groupId: number, expenseId: number): Promise<boolean> {
+    const r = await withConnection((conn) =>
+      conn.execute(
+        `delete from expense where id = :expenseId and group_id = :groupId`,
+        { expenseId, groupId },
+        { autoCommit: true },
+      ),
+    );
+    return r.rowsAffected === 1;
   },
 
   async listByGroup(groupId: number): Promise<Expense[]> {
