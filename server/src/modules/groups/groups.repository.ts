@@ -1,12 +1,16 @@
 import oracledb from "oracledb";
 import { withConnection, withTransaction } from "../../db.js";
-import type { Group, GroupMember } from "./groups.types.js";
+import type { Group, GroupMember, GroupSummary } from "./groups.types.js";
 
 interface GroupRow {
   ID: number;
   NAME: string;
   CREATED_BY: number;
   CREATED_AT: Date;
+}
+
+interface GroupSummaryRow extends GroupRow {
+  MY_BALANCE: number;
 }
 
 interface MemberRow {
@@ -21,6 +25,11 @@ const toGroup = (row: GroupRow): Group => ({
   name: row.NAME,
   createdBy: row.CREATED_BY,
   createdAt: row.CREATED_AT,
+});
+
+const toGroupSummary = (row: GroupSummaryRow): GroupSummary => ({
+  ...toGroup(row),
+  myBalance: row.MY_BALANCE,
 });
 
 const toMember = (row: MemberRow): GroupMember => ({
@@ -70,19 +79,43 @@ export const groupRepository = {
     });
   },
 
-  async findByUser(userId: number): Promise<Group[]> {
+  // my_balance = paid - share + sent - received, same as the balances module
+  async findByUser(userId: number): Promise<GroupSummary[]> {
     const r = await withConnection((conn) =>
-      conn.execute<GroupRow>(
-        `select g.id, g.name, g.created_by, g.created_at
-             from expense_group g
-             join group_member m
-             on g.id = m.group_id
-             where m.user_id = :userId
-             order by g.created_at desc`,
+      conn.execute<GroupSummaryRow>(
+        `with entries as (
+                select group_id, amount
+                from expense
+                where paid_by = :userId
+                union all
+                select e.group_id, -s.share_amount
+                from expense_share s
+                join expense e on e.id = s.expense_id
+                where s.user_id = :userId
+                union all
+                select group_id, amount
+                from settlement
+                where from_user = :userId
+                union all
+                select group_id, -amount
+                from settlement
+                where to_user = :userId
+            ), totals as (
+                select group_id, sum(amount) as balance
+                from entries
+                group by group_id
+            )
+            select g.id, g.name, g.created_by, g.created_at,
+                nvl(t.balance, 0) as my_balance
+            from expense_group g
+            join group_member m on m.group_id = g.id
+            left join totals t on t.group_id = g.id
+            where m.user_id = :userId
+            order by g.created_at desc`,
         { userId },
       ),
     );
-    return (r.rows ?? []).map(toGroup);
+    return (r.rows ?? []).map(toGroupSummary);
   },
 
   async findById(id: number): Promise<Group | null> {

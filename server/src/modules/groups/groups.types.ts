@@ -5,6 +5,10 @@ export interface Group {
   createdAt: Date;
 }
 
+export interface GroupSummary extends Group {
+  myBalance: number; // paise; positive = you are owed, negative = you owe
+}
+
 export interface GroupMember {
   id: number;
   name: string;

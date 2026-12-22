@@ -3,7 +3,12 @@ import { ConflictError, NotFoundError } from "../../errors.js";
 import { usersService } from "../users/users.service.js";
 import { groupRepository } from "./groups.repository.js";
 import type { AddMemberInput, CreateGroupInput } from "./groups.schemas.js";
-import type { Group, GroupDetails, GroupMember } from "./groups.types.js";
+import type {
+  Group,
+  GroupDetails,
+  GroupMember,
+  GroupSummary,
+} from "./groups.types.js";
 
 export const groupsService = {
   async assertMember(groupId: number, userId: number): Promise<void> {
@@ -18,7 +23,7 @@ export const groupsService = {
     return group;
   },
 
-  listForUser(userId: number): Promise<Group[]> {
+  listForUser(userId: number): Promise<GroupSummary[]> {
     return groupRepository.findByUser(userId);
   },
 
