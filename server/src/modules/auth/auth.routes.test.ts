@@ -2,7 +2,9 @@ import argon2 from "argon2";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../../app.js";
+import { createRefreshToken } from "../../lib/refreshToken.js";
 import { userRepository } from "../users/users.repository.js";
+import { sessionsRepository } from "./sessions.repository.js";
 
 vi.mock("../users/users.repository.js", () => ({
   userRepository: {
@@ -13,7 +15,13 @@ vi.mock("../users/users.repository.js", () => ({
   },
 }));
 
+vi.mock("./sessions.repository.js", () => ({
+  SESSION_DAYS: 30,
+  sessionsRepository: { create: vi.fn(), rotate: vi.fn(), remove: vi.fn() },
+}));
+
 const repo = vi.mocked(userRepository);
+const sessions = vi.mocked(sessionsRepository);
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -55,6 +63,8 @@ describe("auth flow", () => {
       .post("/auth/login")
       .send({ email: "asha@test.com", password: "password123" });
     expect(login.status).toBe(200);
+    expect(login.body).toEqual({ accessToken: expect.any(String) });
+    expect(login.headers["set-cookie"]![0]).toMatch(/^refreshToken=.*HttpOnly/);
 
     const me = await request(app)
       .get("/users/me")
@@ -69,5 +79,46 @@ describe("auth flow", () => {
 
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("MISSING_TOKEN");
+  });
+});
+
+describe("refresh and logout", () => {
+  const { token, sessionId } = createRefreshToken();
+  const cookie = `refreshToken=${token}`;
+
+  it("returns 401 without a cookie", async () => {
+    const res = await request(app).post("/auth/refresh");
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("INVALID_REFRESH_TOKEN");
+    expect(sessions.rotate).not.toHaveBeenCalled();
+  });
+
+  it("returns a new access token and replaces the cookie", async () => {
+    sessions.rotate.mockResolvedValue({ userId: 7, rotated: true });
+
+    const res = await request(app).post("/auth/refresh").set("Cookie", cookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ accessToken: expect.any(String) });
+    const setCookie = res.headers["set-cookie"]![0]!;
+    expect(setCookie).toContain(sessionId);
+    expect(setCookie).not.toContain(token);
+  });
+
+  it("leaves the cookie alone during the grace period", async () => {
+    sessions.rotate.mockResolvedValue({ userId: 7, rotated: false });
+
+    const res = await request(app).post("/auth/refresh").set("Cookie", cookie);
+
+    expect(res.status).toBe(200);
+    expect(res.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("logs out by removing the session", async () => {
+    const res = await request(app).post("/auth/logout").set("Cookie", cookie);
+
+    expect(res.status).toBe(204);
+    expect(sessions.remove).toHaveBeenCalledWith(sessionId);
   });
 });

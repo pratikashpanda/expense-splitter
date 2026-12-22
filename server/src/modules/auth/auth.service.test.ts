@@ -8,6 +8,10 @@ vi.mock("../users/users.repository.js", () => ({
   userRepository: { create: vi.fn(), findByEmail: vi.fn() },
 }));
 
+vi.mock("./sessions.repository.js", () => ({
+  sessionsRepository: { create: vi.fn(), rotate: vi.fn(), remove: vi.fn() },
+}));
+
 const repo = vi.mocked(userRepository);
 
 beforeEach(() => {

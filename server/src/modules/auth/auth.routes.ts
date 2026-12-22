@@ -15,3 +15,6 @@ authRouter.post(
   validate({ body: loginSchema }),
   authController.login,
 );
+
+authRouter.post("/refresh", authController.refresh);
+authRouter.post("/logout", authController.logout);
