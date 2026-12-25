@@ -3,6 +3,7 @@ import { withConnection } from "../../db.js";
 import type {
   Expense,
   ExpenseData,
+  ExpenseSummary,
   NewExpense,
   ShareAmount,
   SplitType,
@@ -16,6 +17,10 @@ interface ExpenseRow {
   AMOUNT: number;
   SPLIT_TYPE: SplitType;
   CREATED_AT: Date;
+}
+
+interface ExpenseSummaryRow extends ExpenseRow {
+  MY_SHARE: number;
 }
 
 interface ShareRow {
@@ -122,18 +127,28 @@ export const expenseRepository = {
     return r.rowsAffected === 1;
   },
 
-  async listByGroup(groupId: number): Promise<Expense[]> {
+  async listByGroup(
+    groupId: number,
+    userId: number,
+  ): Promise<ExpenseSummary[]> {
     const r = await withConnection((conn) =>
-      conn.execute<ExpenseRow>(
-        `select ${EXPENSE_COLUMN}
+      conn.execute<ExpenseSummaryRow>(
+        `select ${EXPENSE_COLUMN},
+                nvl((select s.share_amount
+                       from expense_share s
+                      where s.expense_id = expense.id
+                        and s.user_id = :userId), 0) as my_share
             from expense
             where group_id = :groupId
             order by created_at desc, id desc
             fetch first 100 rows only`,
-        { groupId },
+        { groupId, userId },
       ),
     );
-    return (r.rows ?? []).map(toExpense);
+    return (r.rows ?? []).map((row) => ({
+      ...toExpense(row),
+      myShare: row.MY_SHARE,
+    }));
   },
 
   async findById(groupId: number, expenseId: number): Promise<Expense | null> {

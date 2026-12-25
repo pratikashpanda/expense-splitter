@@ -13,6 +13,9 @@ export interface MemberBalance {
   balance: number;
 }
 
+// What GET /balances returns: the balance and the totals behind it
+export interface MemberBalanceDetails extends MemberTotals, MemberBalance {}
+
 export interface Transfer {
   fromUser: number;
   toUser: number;

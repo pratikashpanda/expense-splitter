@@ -14,6 +14,7 @@ vi.mock("./expense.repository.js", () => ({
     remove: vi.fn(),
     findById: vi.fn(),
     findShares: vi.fn(),
+    listByGroup: vi.fn(),
   },
 }));
 
@@ -32,6 +33,29 @@ const body = {
 beforeEach(() => {
   vi.resetAllMocks();
   groups.isMember.mockResolvedValue(true);
+});
+
+it("GET /groups/:id/expenses asks for the caller's own share", async () => {
+  expenses.listByGroup.mockResolvedValue([
+    {
+      id: 9,
+      groupId: 5,
+      description: "Dinner",
+      amount: 1000,
+      splitType: "EQUAL",
+      paidBy: 2,
+      createdAt: new Date(),
+      myShare: 334,
+    },
+  ]);
+
+  const res = await request(app)
+    .get("/groups/5/expenses")
+    .set("Authorization", auth);
+
+  expect(res.status).toBe(200);
+  expect(res.body[0]).toMatchObject({ id: 9, myShare: 334 });
+  expect(expenses.listByGroup).toHaveBeenCalledWith(5, 1);
 });
 
 describe("PUT /groups/:id/expenses/:expenseId", () => {

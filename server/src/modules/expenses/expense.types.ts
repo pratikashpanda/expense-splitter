@@ -15,6 +15,10 @@ export interface Expense {
   paidBy: number;
 }
 
+export interface ExpenseSummary extends Expense {
+  myShare: number; // paise; 0 = the caller was not part of it
+}
+
 export interface ExpenseDetails extends Expense {
   shares: ShareAmount[];
 }

@@ -1,11 +1,14 @@
 import { groupsService } from "../groups/groups.service.js";
-import type { MemberBalance, Transfer } from "./balances.types.js";
+import type { MemberBalanceDetails, Transfer } from "./balances.types.js";
 import { balanceRepository } from "./balances.repository.js";
 import { toBalance } from "./balances.js";
 import { simplifyDebts } from "./simplify.js";
 
 export const balancesServices = {
-  async list(groupId: number, requesterId: number): Promise<MemberBalance[]> {
+  async list(
+    groupId: number,
+    requesterId: number,
+  ): Promise<MemberBalanceDetails[]> {
     await groupsService.assertMember(groupId, requesterId);
     const totals = await balanceRepository.findTotals(groupId);
     return totals.map(toBalance);

@@ -1,7 +1,11 @@
 import { NotFoundError, UnprocessableError } from "../../errors.js";
 import { groupsService } from "../groups/groups.service.js";
 import { expenseRepository } from "./expense.repository.js";
-import type { Expense, ExpenseData, ExpenseDetails } from "./expense.types.js";
+import type {
+  ExpenseData,
+  ExpenseDetails,
+  ExpenseSummary,
+} from "./expense.types.js";
 import type { CreateExpenseInput } from "./expenses.schemas.js";
 import { computeShares } from "./splits.js";
 
@@ -105,9 +109,12 @@ export const expenseService = {
     if (!removed) throw new NotFoundError("Expense not found");
   },
 
-  async list(groupId: number, requesterId: number): Promise<Expense[]> {
+  async list(
+    groupId: number,
+    requesterId: number,
+  ): Promise<ExpenseSummary[]> {
     await groupsService.assertMember(groupId, requesterId);
-    return expenseRepository.listByGroup(groupId);
+    return expenseRepository.listByGroup(groupId, requesterId);
   },
 
   async get(

@@ -28,26 +28,39 @@ describe("GET /groups/:id/balances", () => {
   it("nets expenses and settlements per member", async () => {
     groups.isMember.mockResolvedValue(true);
     // Asha paid 1000 split 500/300/200, then Ravi sent her 100
-    balances.findTotals.mockResolvedValue([
-      {
-        userId: 1,
-        name: "Asha",
-        paid: 1000,
-        share: 500,
-        sent: 0,
-        received: 100,
-      },
-      { userId: 2, name: "Ravi", paid: 0, share: 300, sent: 100, received: 0 },
-      { userId: 3, name: "Meera", paid: 0, share: 200, sent: 0, received: 0 },
-    ]);
+    const asha = {
+      userId: 1,
+      name: "Asha",
+      paid: 1000,
+      share: 500,
+      sent: 0,
+      received: 100,
+    };
+    const ravi = {
+      userId: 2,
+      name: "Ravi",
+      paid: 0,
+      share: 300,
+      sent: 100,
+      received: 0,
+    };
+    const meera = {
+      userId: 3,
+      name: "Meera",
+      paid: 0,
+      share: 200,
+      sent: 0,
+      received: 0,
+    };
+    balances.findTotals.mockResolvedValue([asha, ravi, meera]);
 
     const res = await getBalances();
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual([
-      { userId: 1, name: "Asha", balance: 400 },
-      { userId: 2, name: "Ravi", balance: -200 },
-      { userId: 3, name: "Meera", balance: -200 },
+      { ...asha, balance: 400 },
+      { ...ravi, balance: -200 },
+      { ...meera, balance: -200 },
     ]);
   });
 
