@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/standard.css";
+
+/* Design tokens. Each one becomes a Tailwind class: --color-ink gives
+   text-ink, bg-ink and border-ink. */
+@theme {
+  /* Remove Tailwind's own colours and breakpoints, so only ours exist. */
+  --color-*: initial;
+  --breakpoint-*: initial;
+
+  /* Below this width the sidebar moves to the top. */
+  --breakpoint-desktop: 901px;
+
+  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+
+  --color-page: #f4f8f7;
+  --color-white: #ffffff;
+  --color-ink: #10292b;
+  --color-ink-soft: #2f4a49;
+  --color-ink-muted: #4a6462;
+  --color-field-border: #708b88;
+  --color-link: #0f6b62;
+
+  --color-panel: #dce8e5;
+  --color-hero: #e3edea;
+
+  --color-primary: #c23a1e;
+  --color-error: #a52e15;
+  --color-unassigned: #f4e1dc;
+  --color-on-unassigned: #8f2410;
+
+  --color-sidebar: #0b3b3d;
+  --color-sidebar-active: #1b5254;
+  --color-sidebar-text: #f1f8f5;
+  --color-sidebar-muted: #cfe5de;
+  --color-sidebar-link: #a6e3cf;
+
+  --color-person-green: #0f6b62;
+  --color-person-blue: #2f55a4;
+  --color-person-yellow: #f0b429;
+  --color-person-plum: #9a2f6a;
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    line-height: 1.45;
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  a:hover {
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Text styles that combine size, weight and Archivo's letter width. */
+@utility type-title {
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.05;
+  font-weight: 700;
+  font-stretch: 116%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+@utility type-heading {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-stretch: 108%;
+}
+
+@utility type-balance {
+  font-size: clamp(44px, 6vw, 88px);
+  line-height: 0.95;
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
